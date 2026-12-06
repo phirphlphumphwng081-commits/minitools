@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>MiniTools — เครื่องมือเล็ก ๆ</title>
+  <style>
+    :root { --bg:#0b1220; --panel:#141f32; --panel2:#1b2940; --text:#f3f6fc; --muted:#a9b6ca; --accent:#7c9cff; --line:#293852; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#1a2b49 0,#0b1220 48%); color:var(--text); font-family:system-ui,-apple-system,"Noto Sans Thai",sans-serif; }
+    .wrap { width:min(760px,100%); margin:auto; padding:24px 16px 48px; }
+    header { padding:14px 4px 24px; }
+    .tag { display:inline-block; color:#b9c9ff; background:#26365b; border:1px solid #3a4f7c; border-radius:999px; padding:5px 11px; font-size:12px; }
+    h1 { margin:14px 0 6px; font-size:clamp(30px,8vw,42px); letter-spacing:-1px; }
+    .sub { margin:0; color:var(--muted); line-height:1.6; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .tool { border:1px solid var(--line); border-radius:18px; background:linear-gradient(145deg,#18263c,#111b2c); padding:17px; color:var(--text); text-align:left; min-height:132px; cursor:pointer; transition:.15s; }
+    .tool:active { transform:scale(.98); }
+    .tool .emoji { font-size:27px; display:block; margin-bottom:12px; }
+    .tool strong { display:block; font-size:16px; margin-bottom:5px; }
+    .tool small { color:var(--muted); line-height:1.4; }
+    .view { margin-top:18px; border:1px solid var(--line); border-radius:20px; background:rgba(20,31,50,.96); padding:18px; }
+    .view[hidden] { display:none; }
+    .view-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    h2 { font-size:20px; margin:0; }
+    button, input, select { font:inherit; }
+    .back, .secondary { border:1px solid var(--line); color:var(--text); background:#202f48; border-radius:11px; padding:9px 13px; cursor:pointer; }
+    .field { display:grid; gap:7px; margin:13px 0; }
+    label { color:var(--muted); font-size:14px; }
+    input, select { width:100%; border:1px solid #354763; border-radius:12px; padding:13px; color:var(--text); background:#0d1727; outline:none; }
+    input:focus,select:focus { border-color:var(--accent); }
+    .primary { width:100%; border:0; border-radius:12px; padding:13px; color:#101827; background:linear-gradient(90deg,#9bb3ff,#7de0d0); font-weight:750; cursor:pointer; margin-top:8px; }
+    .result { margin-top:14px; border:1px solid #3a5278; background:#1a2b46; border-radius:13px; padding:14px; min-height:50px; line-height:1.6; overflow-wrap:anywhere; }
+    .result:empty { display:none; }
+    .calc { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
+    .calc button { padding:15px 4px; border:1px solid var(--line); border-radius:12px; background:#202f48; color:var(--text); font-size:18px; cursor:pointer; }
+    .calc button.op { color:#b9c9ff; background:#26385a; }
+    .calc button.equal { background:#7c9cff; color:#101827; font-weight:800; }
+    .calc-display { text-align:right; font-size:28px; min-height:58px; }
+    footer { color:#7f8da4; text-align:center; font-size:12px; padding:22px 8px 0; }
+    @media (max-width:380px) { .grid { gap:9px; } .tool { padding:13px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <span class="tag">เวอร์ชันทดลอง 0.1</span>
+      <h1>MiniTools <span aria-hidden="true">✦</span></h1>
+      <p class="sub">เครื่องมือเล็ก ๆ ที่ช่วยให้เรื่องประจำวันง่ายขึ้น<br>เลือกเครื่องมือที่อยากใช้ได้เลย</p>
+    </header>
+
+    <section class="grid" id="home">
+      <button class="tool" data-tool="calc"><span class="emoji">🧮</span><strong>เครื่องคิดเลข</strong><small>คำนวณเลขพื้นฐาน</small></button>
+      <button class="tool" data-tool="convert"><span class="emoji">📏</span><strong>แปลงหน่วย</strong><small>แปลงเซนติเมตร เมตร และกิโลเมตร</small></button>
+      <button class="tool" data-tool="age"><span class="emoji">🎂</span><strong>คำนวณอายุ</strong><small>คำนวณอายุจากวันเกิด</small></button>
+      <button class="tool" data-tool="timer"><span class="emoji">⏱️</span><strong>จับเวลา</strong><small>เริ่ม หยุด และรีเซ็ตเวลา</small></button>
+    </section>
+
+    <section class="view" id="view" hidden>
+      <div class="view-head"><h2 id="viewTitle">เครื่องมือ</h2><button class="back" id="back">← กลับ</button></div>
+      <div id="toolContent"></div>
+    </section>
+    <footer>MiniTools · สร้างเพื่อทดลองเรียนรู้การทำเว็บไซต์</footer>
+  </main>
+<script>
+const home = document.getElementById('home');
+const view = document.getElementById('view');
+const title = document.getElementById('viewTitle');
+const content = document.getElementById('toolContent');
+const titles = {calc:'เครื่องคิดเลข',convert:'แปลงหน่วย',age:'คำนวณอายุ',timer:'จับเวลา'};
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => openTool(b.dataset.tool)));
+document.getElementById('back').addEventListener('click', () => { view.hidden=true; home.hidden=false; content.innerHTML=''; });
+
+function openTool(name) {
+  home.hidden=true; view.hidden=false; title.textContent=titles[name];
+  if(name==='calc') calculator();
+  if(name==='convert') converter();
+  if(name==='age') ageCalc();
+  if(name==='timer') stopwatch();
+}
+function calculator() {
+  content.innerHTML = `<input class="calc-display" id="display" value="0" readonly aria-label="หน้าจอเครื่องคิดเลข">
+  <div class="calc">
+    <button data-v="7">7</button><button data-v="8">8</button><button data-v="9">9</button><button class="op" data-v="/">÷</button>
+    <button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button><button class="op" data-v="*">×</button>
+    <button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button class="op" data-v="-">−</button>
+    <button data-v="0">0</button><button data-v=".">.</button><button data-v="C">C</button><button class="op" data-v="+">+</button>
+    <button class="secondary" style="grid-column:span 4" data-v="=">=</button>
+  </div>`;
+  const d=document.getElementById('display'); let expr='';
+  content.querySelectorAll('[data-v]').forEach(btn=>btn.addEventListener('click',()=>{
+    const v=btn.dataset.v;
+    if(v==='C'){expr='';d.value='0';return;}
+    if(v==='='){
+      try {
+        if(!/^[0-9+\-*/. ()]+$/.test(expr)) throw Error();
+        const answer=Function('"use strict";return ('+expr+')')();
+        if(!Number.isFinite(answer)) throw Error();
+        expr=String(Number(answer.toFixed(8))); d.value=expr;
+      } catch { d.value='คำนวณไม่ได้'; expr=''; }
+      return;
+    }
+    if(d.value==='คำนวณไม่ได้') {expr='';}
+    expr+=v; d.value=expr;
+  }));
+}
+function converter() {
+  content.innerHTML=`<div class="field"><label for="amount">จำนวน</label><input id="amount" type="number" inputmode="decimal" placeholder="เช่น 150"></div>
+  <div class="field"><label for="from">จากหน่วย</label><select id="from"><option value="cm">เซนติเมตร (cm)</option><option value="m">เมตร (m)</option><option value="km">กิโลเมตร (km)</option></select></div>
+  <div class="field"><label for="to">เป็นหน่วย</label><select id="to"><option value="m">เมตร (m)</option><option value="cm">เซนติเมตร (cm)</option><option value="km">กิโลเมตร (km)</option></select></div>
+  <button class="primary" id="convertBtn">แปลงหน่วย</button><div class="result" id="convertResult" aria-live="polite"></div>`;
+  document.getElementById('convertBtn').onclick=()=>{
+    const n=Number(document.getElementById('amount').value), from=document.getElementById('from').value, to=document.getElementById('to').value;
+    if(document.getElementById('amount').value.trim()===''){document.getElementById('convertResult').textContent='กรุณากรอกจำนวนก่อน';return;}
+    const meters={cm:n/100,m:n,km:n*1000}; const answer=meters[from]/({cm:0.01,m:1,km:1000}[to]);
+    document.getElementById('convertResult').textContent=`${n.toLocaleString('th-TH')} ${from} = ${Number(answer.toPrecision(10)).toLocaleString('th-TH')} ${to}`;
+  };
+}
+function ageCalc() {
+  content.innerHTML=`<div class="field"><label for="birth">วันเกิดของคุณ</label><input id="birth" type="date"></div>
+  <button class="primary" id="ageBtn">คำนวณอายุ</button><div class="result" id="ageResult" aria-live="polite"></div>`;
+  const birth=document.getElementById('birth'); birth.max=new Date().toISOString().slice(0,10);
+  document.getElementById('ageBtn').onclick=()=>{
+    if(!birth.value){document.getElementById('ageResult').textContent='กรุณาเลือกวันเกิดก่อน';return;}
+    const [y,m,d]=birth.value.split('-').map(Number), now=new Date();
+    const born=new Date(y,m-1,d); let years=now.getFullYear()-y, months=now.getMonth()-(m-1), days=now.getDate()-d;
+    if(days<0){months--; days+=new Date(now.getFullYear(),now.getMonth(),0).getDate();}
+    if(months<0){years--;months+=12;}
+    if(born>now){document.getElementById('ageResult').textContent='วันเกิดต้องไม่อยู่ในอนาคต';return;}
+    document.getElementById('ageResult').textContent=`อายุ ${years} ปี ${months} เดือน ${days} วัน`;
+  };
+}
+let timerInterval=null, elapsed=0, startedAt=0;
+function stopwatch() {
+  content.innerHTML=`<div class="result" id="clock" style="font-size:34px;text-align:center;font-variant-numeric:tabular-nums">00:00.0</div>
+  <div class="grid" style="margin-top:12px"><button class="primary" id="start" style="margin:0">เริ่ม</button><button class="secondary" id="reset">รีเซ็ต</button></div>`;
+  const clock=document.getElementById('clock'), start=document.getElementById('start');
+  function render(){const t=elapsed+(timerInterval?Date.now()-startedAt:0);const min=Math.floor(t/60000),sec=Math.floor(t/1000)%60,tenth=Math.floor(t/100)%10;clock.textContent=`${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${tenth}`;}
+  start.onclick=()=>{
+    if(timerInterval){elapsed+=Date.now()-startedAt;clearInterval(timerInterval);timerInterval=null;start.textContent='เริ่มต่อ';render();}
+    else{startedAt=Date.now();timerInterval=setInterval(render,80);start.textContent='หยุด';}
+  };
+  document.getElementById('reset').onclick=()=>{if(timerInterval)clearInterval(timerInterval);timerInterval=null;elapsed=0;start.textContent='เริ่ม';render();};
+  render();
+}
+</script>
+</body>
+</html>
